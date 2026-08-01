@@ -111,12 +111,37 @@ function shuffledOrder(count: number): number[] {
   return order;
 }
 
+const OLIVIA_RODRIGO_ARTIST = "olivia rodrigo";
+const OLIVIA_RODRIGO_WEIGHT = 3;
+
+function isOliviaRodrigoSong(song: LocalSong): boolean {
+  return song.artist.trim().toLowerCase() === OLIVIA_RODRIGO_ARTIST;
+}
+
+function getSongWeight(song: LocalSong): number {
+  return isOliviaRodrigoSong(song) ? OLIVIA_RODRIGO_WEIGHT : 1;
+}
+
 /** Picks a random song for a cell, avoiding ones already on the board when possible. */
 function pickSong(songs: LocalSong[], used: LocalSong[]): LocalSong | null {
   if (songs.length === 0) return null;
   const available = songs.filter((song) => !used.includes(song));
   const pool = available.length > 0 ? available : songs;
-  return pool[Math.floor(Math.random() * pool.length)] ?? null;
+
+  let totalWeight = 0;
+  for (const song of pool) {
+    totalWeight += getSongWeight(song);
+  }
+
+  if (totalWeight <= 0) return null;
+
+  let roll = Math.random() * totalWeight;
+  for (const song of pool) {
+    roll -= getSongWeight(song);
+    if (roll <= 0) return song;
+  }
+
+  return pool[pool.length - 1] ?? null;
 }
 
 /** Returns the winning mark and cells if a team has `winLength` in a row, otherwise null. */
