@@ -106,20 +106,41 @@ function ScoreComponent() {
 
   const updateHighscoresMutation = useMutation(() => ({
     mutationFn: async () => {
+      const difficulty = settingsStore.general().difficulty;
+
+      for (const res of results()) {
+        const songHash = res.song.song.hash;
+
+        for (const [index, playerSelection] of res.song.players.entries()) {
+          if (isGuestUser(playerSelection.player)) continue;
+
+          const voice = res.song.song.voices[playerSelection.voice];
+          if (!voice) continue;
+
+          const absoluteScore = res.scores[index] ?? { normal: 0, golden: 0, bonus: 0 };
+          const relativeScore = getRelativeScore(absoluteScore, getMaxScore(voice));
+          const totalScore = Math.floor(relativeScore.normal + relativeScore.golden + relativeScore.bonus);
+
+          if (totalScore <= 0) continue;
+
+          if (isLocalUser(playerSelection.player)) {
+            localStore.addScoreAttempt(playerSelection.player.id, songHash, difficulty, totalScore);
+          }
+        }
+      }
+
       if (!shouldTrackHighscore()) return;
 
-      const scores = scoreData();
       const songHash = results()[0]?.song.song.hash;
-
       if (!songHash) return;
 
-      for (const score of scores) {
+      for (const score of scoreData()) {
         if (isGuestUser(score.player)) continue;
 
         if (score.totalScore <= 0) continue;
 
         if (isLocalUser(score.player)) {
-          localStore.addScore(score.player.id, songHash, settingsStore.general().difficulty, score.totalScore);
+          localStore.updateBestScore(score.player.id, songHash, difficulty, score.totalScore);
           continue;
         }
 
@@ -130,7 +151,7 @@ function ScoreComponent() {
           hash: songHash,
           userId: score.player.id.toString(),
           score: score.totalScore,
-          difficulty: settingsStore.general().difficulty,
+          difficulty,
         });
       }
     },
