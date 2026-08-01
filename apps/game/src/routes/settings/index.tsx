@@ -67,6 +67,11 @@ function SettingsComponent() {
       },
       {
         type: "button",
+        label: t("settings.sections.analytics.title"),
+        action: () => navigate({ to: "/settings/analytics" }),
+      },
+      {
+        type: "button",
         label: t("settings.sections.credits.title"),
         action: () => navigate({ to: "/settings/credits" }),
       },

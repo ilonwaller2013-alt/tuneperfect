@@ -238,6 +238,9 @@ const en = {
         removeAvatar: "Remove Avatar",
         cropAvatar: "Crop Avatar",
       },
+      analytics: {
+        title: "Analytics",
+      },
       volume: {
         title: "Volume",
         master: "Master Volume",
@@ -307,6 +310,22 @@ const en = {
   },
   loading: {
     parsing: "Parsing",
+  },
+  analytics: {
+    title: "Score Analytics",
+    personalBest: "Your best",
+    attemptCount: "{{count}} attempts",
+    noPlayers: "Add a local player in settings to track your scores.",
+    noData: "No scored songs yet. Play a full song to start tracking your progress.",
+    progressTitle: "Score progress by song",
+    progressDescription: "Best score for each song in the order you first played them.",
+    song: "Song",
+    best: "Best",
+    latest: "Latest",
+    attempts: "Attempts",
+    unknownSong: "Unknown song",
+    latestSongAttempts: "All attempts for your latest song",
+    summaryFor: "Showing stats for {{player}}",
   },
   virtualKeyboard: {
     space: "Space",

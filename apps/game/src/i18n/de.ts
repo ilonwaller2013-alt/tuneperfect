@@ -238,6 +238,9 @@ const de = {
         removeAvatar: "Avatar entfernen",
         cropAvatar: "Avatar zuschneiden",
       },
+      analytics: {
+        title: "Statistiken",
+      },
       volume: {
         title: "Lautstärke",
         master: "Gesamtlautstärke",
@@ -307,6 +310,22 @@ const de = {
   },
   loading: {
     parsing: "Parse",
+  },
+  analytics: {
+    title: "Punktestatistik",
+    personalBest: "Dein Bestwert",
+    attemptCount: "{{count}} Versuche",
+    noPlayers: "Füge in den Einstellungen einen lokalen Spieler hinzu, um Punkte zu verfolgen.",
+    noData: "Noch keine bewerteten Lieder. Spiele ein ganzes Lied, um deinen Fortschritt zu verfolgen.",
+    progressTitle: "Punktefortschritt nach Lied",
+    progressDescription: "Bestwert für jedes Lied in der Reihenfolge, in der du sie zum ersten Mal gespielt hast.",
+    song: "Lied",
+    best: "Bestwert",
+    latest: "Zuletzt",
+    attempts: "Versuche",
+    unknownSong: "Unbekanntes Lied",
+    latestSongAttempts: "Alle Versuche für dein zuletzt gespieltes Lied",
+    summaryFor: "Statistiken für {{player}}",
   },
   virtualKeyboard: {
     space: "Leertaste",
