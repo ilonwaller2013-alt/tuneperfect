@@ -110,20 +110,56 @@ pub fn run() {
             let fs_scope = app.fs_scope();
             let asset_scope = app.asset_protocol_scope();
 
+            let allow_song_directory = |path_str: &str| {
+                if let Err(error) = fs_scope.allow_directory(path_str, true) {
+                    log::warn!("Failed to allow song directory in fs scope: {path_str}: {error}");
+                }
+                if let Err(error) = asset_scope.allow_directory(path_str, true) {
+                    log::warn!(
+                        "Failed to allow song directory in asset scope: {path_str}: {error}"
+                    );
+                }
+            };
+
             match app.cli().matches() {
                 Ok(matches) => {
                     if let Some(songpath) = matches.args.get("songpath") {
                         if let Some(paths) = songpath.value.as_array() {
                             for path in paths {
                                 if let Some(path_str) = path.as_str() {
-                                    fs_scope.allow_directory(path_str, true)?;
-                                    asset_scope.allow_directory(path_str, true)?;
+                                    allow_song_directory(path_str);
                                 }
                             }
                         }
                     }
                 }
                 Err(_) => {}
+            }
+
+            if let Ok(config_dir) = app.path().app_config_dir() {
+                let settings_path = config_dir.join("settings.json");
+                if settings_path.exists() {
+                    match std::fs::read_to_string(&settings_path) {
+                        Ok(content) => {
+                            if let Ok(json) = serde_json::from_str::<serde_json::Value>(&content) {
+                                if let Some(paths) = json
+                                    .get("songs")
+                                    .and_then(|songs| songs.get("paths"))
+                                    .and_then(|paths| paths.as_array())
+                                {
+                                    for path in paths {
+                                        if let Some(path_str) = path.as_str() {
+                                            allow_song_directory(path_str);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            log::warn!("Failed to read settings for song path scope: {error}");
+                        }
+                    }
+                }
             }
 
             app.manage(AppState::default());
