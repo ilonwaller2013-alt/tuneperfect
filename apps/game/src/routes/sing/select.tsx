@@ -21,6 +21,7 @@ import { getColorVar } from "~/lib/utils/color";
 import { getVoiceName, isDuet } from "~/lib/utils/song";
 import { isGuestUser } from "~/lib/utils/user";
 import { lobbyStore } from "~/stores/lobby";
+import { localStore } from "~/stores/local";
 import { medleyStore } from "~/stores/medley";
 import { type PlayerSelection, type RoundLength, useRoundActions } from "~/stores/round";
 import { selectionStore } from "~/stores/selection";
@@ -82,14 +83,21 @@ function PlayerSelectionComponent() {
     const micCount = settingsStore.microphones().length;
     const song = songs().length === 1 ? songs()[0] : null;
     const maxVoice = song ? song.voices.length - 1 : 0;
+    const defaultLocalPlayer = localStore.players()[0];
 
     setSlotSelections((prev) => {
       const next: (Selection | undefined)[] = Array.from({ length: micCount }, (_, i) => {
         const existing = prev[i];
-        if (!existing) return undefined;
+        if (existing) {
+          const validVoice = Math.min(existing.voice, maxVoice);
+          return { ...existing, voice: validVoice };
+        }
 
-        const validVoice = Math.min(existing.voice, maxVoice);
-        return { ...existing, voice: validVoice };
+        if (i === 0 && defaultLocalPlayer) {
+          return { player: defaultLocalPlayer, voice: 0 };
+        }
+
+        return undefined;
       });
 
       return next;
@@ -419,12 +427,34 @@ function SelectPlayerPopup(props: SelectPlayerPopupProps) {
   };
 
   const users = createMemo(() => {
-    const guestUser: GuestUser = {
+    const guest: GuestUser = {
       id: "guest",
       username: t("common.players.guest"),
       type: "guest",
     };
-    return [guestUser, ...lobbyStore.localPlayersInLobby(), ...(lobbyQuery.data?.users || [])];
+
+    const seen = new Set<string>();
+    const result: User[] = [guest];
+
+    for (const player of localStore.players()) {
+      if (seen.has(player.id)) continue;
+      seen.add(player.id);
+      result.push(player);
+    }
+
+    for (const player of lobbyStore.localPlayersInLobby()) {
+      if (seen.has(player.id)) continue;
+      seen.add(player.id);
+      result.push(player);
+    }
+
+    for (const player of lobbyQuery.data?.users ?? []) {
+      if (seen.has(player.id)) continue;
+      seen.add(player.id);
+      result.push(player);
+    }
+
+    return result;
   });
 
   const playerMenuItems = createMemo((): MenuItem[] => {
