@@ -12,6 +12,7 @@ import IconTabKey from "~icons/sing/tab-key";
 
 import KeyHints from "~/components/key-hints";
 import Layout from "~/components/layout";
+import { PersonalBestScore } from "~/components/analytics/personal-best-score";
 import SongPlayer from "~/components/song-player";
 import { DebouncedHighscoreList } from "~/components/song-select/debounced-highscore-list";
 import { FilterButton } from "~/components/song-select/filter-button";
@@ -433,15 +434,18 @@ function SingComponent() {
                       {currentSong()?.title}
                     </span>
                   </div>
-                  <div class="absolute top-full flex items-center gap-2">
-                    <Show when={(currentSong()?.voices.length || 0) > 1}>
-                      <IconDuet />
-                    </Show>
-                    <Show when={currentSong() && !localStore.isSongPlayed(currentSong()!.hash)}>
-                      <span class="gradient-sing rounded-full bg-linear-to-b px-2.5 py-0.5 text-sm font-semibold text-white shadow-md">
-                        {t("sing.badge.new")}
-                      </span>
-                    </Show>
+                  <div class="absolute top-full flex flex-col gap-1">
+                    <div class="flex items-center gap-2">
+                      <Show when={(currentSong()?.voices.length || 0) > 1}>
+                        <IconDuet />
+                      </Show>
+                      <Show when={currentSong() && !localStore.isSongPlayed(currentSong()!.hash)}>
+                        <span class="gradient-sing rounded-full bg-linear-to-b px-2.5 py-0.5 text-sm font-semibold text-white shadow-md">
+                          {t("sing.badge.new")}
+                        </span>
+                      </Show>
+                    </div>
+                    <Show when={currentSong()}>{(song) => <PersonalBestScore songHash={song().hash} />}</Show>
                   </div>
                 </div>
               </div>
@@ -472,15 +476,18 @@ function SingComponent() {
                     {currentSong()?.title}
                   </span>
                 </div>
-                <div class="absolute top-full flex items-center gap-2">
-                  <Show when={(currentSong()?.voices.length || 0) > 1}>
-                    <IconDuet />
-                  </Show>
-                  <Show when={currentSong() && !localStore.isSongPlayed(currentSong()!.hash)}>
-                    <span class="gradient-sing rounded-full bg-linear-to-b px-2.5 py-0.5 text-sm font-semibold text-white shadow-md">
-                      {t("sing.badge.new")}
-                    </span>
-                  </Show>
+                <div class="absolute top-full flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <Show when={(currentSong()?.voices.length || 0) > 1}>
+                      <IconDuet />
+                    </Show>
+                    <Show when={currentSong() && !localStore.isSongPlayed(currentSong()!.hash)}>
+                      <span class="gradient-sing rounded-full bg-linear-to-b px-2.5 py-0.5 text-sm font-semibold text-white shadow-md">
+                        {t("sing.badge.new")}
+                      </span>
+                    </Show>
+                  </div>
+                  <Show when={currentSong()}>{(song) => <PersonalBestScore songHash={song().hash} />}</Show>
                 </div>
               </div>
               <div class="flex h-full gap-2">
