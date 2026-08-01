@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { createFileRoute, useNavigate } from "@tanstack/solid-router";
-import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import * as v from "valibot";
 import IconCircle from "~icons/lucide/circle";
 import IconX from "~icons/lucide/x";
 import IconTriangleLeft from "~icons/sing/triangle-left";
@@ -18,7 +19,11 @@ import { lobbyQueryOptions } from "~/lib/queries";
 import { notify } from "~/lib/toast";
 import type { User } from "~/lib/types";
 import { getColorVar } from "~/lib/utils/color";
+import { createGuestUsers } from "~/lib/utils/guest";
+import { initializeLocalSettings } from "~/stores/local";
 import { lobbyStore } from "~/stores/lobby";
+import { initializeSettings } from "~/stores/settings";
+import { localStore } from "~/stores/local";
 import {
   DEFAULT_GRID_SIZE,
   defaultWinLength,
@@ -51,23 +56,75 @@ const assignmentLabel = (value: Assignment): string =>
 
 export const Route = createFileRoute("/party/tic-tac-toe/settings")({
   component: TicTacToeSettingsComponent,
+  validateSearch: v.object({
+    autostart: v.optional(v.boolean()),
+  }),
   beforeLoad: async ({ context }) => {
+    await Promise.all([initializeSettings(), initializeLocalSettings()]);
     context.queryClient.prefetchQuery(lobbyQueryOptions());
   },
 });
 
 function TicTacToeSettingsComponent() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const onBack = () => navigate({ to: "/party" });
 
   const lobbyQuery = useQuery(() => lobbyQueryOptions());
 
-  const users = createMemo<User[]>(() => [...(lobbyQuery.data?.users ?? []), ...lobbyStore.localPlayersInLobby()]);
+  const users = createMemo<User[]>(() => {
+    const seen = new Set<string>();
+    const result: User[] = [];
+
+    const addUser = (user: User) => {
+      if (seen.has(user.id)) return;
+      seen.add(user.id);
+      result.push(user);
+    };
+
+    for (const guest of createGuestUsers(2)) {
+      addUser(guest);
+    }
+
+    for (const player of localStore.players()) {
+      addUser(player);
+    }
+
+    for (const player of lobbyStore.localPlayersInLobby()) {
+      addUser(player);
+    }
+
+    for (const player of lobbyQuery.data?.users ?? []) {
+      addUser(player);
+    }
+
+    return result;
+  });
 
   const [assignments, setAssignments] = createSignal<Record<User["id"], Assignment>>({});
   const [gridSize, setGridSize] = createSignal(DEFAULT_GRID_SIZE);
   const [winLength, setWinLength] = createSignal(defaultWinLength(DEFAULT_GRID_SIZE));
   const [singerMode, setSingerMode] = createSignal<SingerMode>("random");
+
+  createEffect(
+    on(
+      users,
+      (allUsers) => {
+        if (Object.keys(assignments()).length > 0) return;
+
+        const guestPlayers = allUsers.filter((user) => user.type === "guest");
+        const defaults: Record<User["id"], Assignment> = {};
+
+        if (guestPlayers[0]) defaults[guestPlayers[0].id] = "x";
+        if (guestPlayers[1]) defaults[guestPlayers[1].id] = "o";
+
+        if (Object.keys(defaults).length > 0) {
+          setAssignments(defaults);
+        }
+      },
+      { defer: true },
+    ),
+  );
 
   // When the grid size changes, move the win length to that grid's default (still changeable after).
   createEffect(
@@ -134,6 +191,33 @@ function TicTacToeSettingsComponent() {
     ticTacToeStore.startGame(teams, songs, gridSize(), winLength(), singerMode());
     navigate({ to: "/party/tic-tac-toe" });
   };
+
+  createEffect(() => {
+    if (!search().autostart || ticTacToeStore.state().playing) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      if (songsStore.needsUpdate()) {
+        await songsStore.updateLocalSongs(songsStore.paths());
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      if (cancelled || ticTacToeStore.state().playing) {
+        if (ticTacToeStore.state().playing) {
+          navigate({ to: "/party/tic-tac-toe" });
+        }
+        return;
+      }
+
+      startGame();
+    })();
+
+    onCleanup(() => {
+      cancelled = true;
+    });
+  });
 
   // A round already in progress: only offer continuing it or restarting (which clears it and reopens the options).
   const menuItems = (): MenuItem[] => {

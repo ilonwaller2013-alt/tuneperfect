@@ -7,7 +7,7 @@ export interface ApiUser {
 }
 
 export interface GuestUser {
-  id: "guest";
+  id: string;
   username: string;
   type: "guest";
 }
